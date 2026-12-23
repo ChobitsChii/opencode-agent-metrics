@@ -21,7 +21,7 @@ Der vorgesehene Installationsweg ist das öffentliche GitHub-Repository. Install
 opencode plugin add 'github:ChobitsChii/opencode-agent-metrics#v2.0.0'
 ```
 
-Für reproduzierbare Installationen `main` durch eine geprüfte vollständige Commit-SHA ersetzen. Ein Branch kann sich bei Fork-Updates bewegen; eine volle SHA ist fixiert. OpenCode installiert das Plugin über den regulären Plugin-Befehl. Das Originalpaket `opencode-agent-metrics` nicht parallel zu diesem Fork installieren.
+Für reproduzierbare Installationen `v2.0.0` durch eine geprüfte vollständige Commit-SHA ersetzen. Ein Tag ist fixiert, während sich ein Branch bei Fork-Updates bewegen kann. OpenCode installiert das Plugin über den regulären Plugin-Befehl. Das Originalpaket `opencode-agent-metrics` nicht parallel zu diesem Fork installieren.
 
 Eine Git-Branch-Installation kann mit `opencode plugin update` aktualisiert werden. Vor Nutzung neuer Metriken die installierte Revision prüfen. Bei einem fehlgeschlagenen Update eine bekannte Revision pinnen oder erneut installieren. Zum Entfernen den von der OpenCode-Version unterstützten Plugin-Verwaltungsbefehl verwenden oder den Eintrag aus der globalen `plugins`-Konfiguration und das zugehörige installierte Paket entfernen.
 

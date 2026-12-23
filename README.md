@@ -21,7 +21,7 @@ The supported distribution path is the public GitHub repository. Install the rel
 opencode plugin add 'github:ChobitsChii/opencode-agent-metrics#v2.0.0'
 ```
 
-For reproducible installs, replace `main` with a reviewed full commit SHA. A branch reference can move as the fork is updated; a full SHA is pinned. OpenCode installs the plugin through its normal plugin command. Do not install the original `opencode-agent-metrics` package alongside this fork.
+For reproducible installs, replace `v2.0.0` with a reviewed full commit SHA. A tag is fixed, while a branch can move as the fork is updated. OpenCode installs the plugin through its normal plugin command. Do not install the original `opencode-agent-metrics` package alongside this fork.
 
 To update a Git branch installation, use `opencode plugin update` and verify the installed revision before relying on new metrics. If an update fails, pin or reinstall a previously tested revision. To remove it, use the plugin management command supported by your OpenCode version or remove its entry from the global `plugins` configuration and the corresponding installed package.
 
