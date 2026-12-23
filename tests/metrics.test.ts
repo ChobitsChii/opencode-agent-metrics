@@ -43,6 +43,14 @@ test("speed includes output and reasoning tokens", () => {
   assert.equal(tokensPerSecond(tokens, 0), undefined)
 })
 
+test("step speed uses streamed time when tool execution continues after output", () => {
+  const active = beginStep(beginExecution(emptyMetrics(), 1_000), 1_000)
+  const complete = completeStep(active, 8_000, tokens, 1_500, 0, 2_000)
+  assert.equal(complete.totals.streamMs, 2_000)
+  assert.equal(sessionSpeed(complete.totals), 250)
+  assert.equal(complete.totalMs, 0)
+})
+
 test("execution and step lifecycle produces exact metrics", () => {
   let current = beginExecution(emptyMetrics(), 1_000)
   current = beginStep(current, 1_100)

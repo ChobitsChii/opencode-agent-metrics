@@ -1,100 +1,101 @@
-# opencode-agent-metrics
+> **Independent fork:** [ChobitsChii/opencode-agent-metrics](https://github.com/ChobitsChii/opencode-agent-metrics) is maintained independently as **Chii Agent Metrics**. It is based on [OpenCode Agent Metrics](https://github.com/LynnGuo666/opencode-agent-metrics) by [Lynn Guo](https://github.com/LynnGuo666), under the original [MIT License](./LICENSE).
+>
+> [English](./README.md) · [Deutsch](./README.de.md)
 
-[![npm version](https://img.shields.io/npm/v/opencode-agent-metrics.svg)](https://www.npmjs.com/package/opencode-agent-metrics)
-[![CI](https://github.com/LynnGuo666/opencode-agent-metrics/actions/workflows/ci.yml/badge.svg)](https://github.com/LynnGuo666/opencode-agent-metrics/actions/workflows/ci.yml)
-[![License](https://img.shields.io/npm/l/opencode-agent-metrics.svg)](./LICENSE)
+# Chii Agent Metrics
 
-> Session observability HUD for OpenCode Desktop.
+A compact session-observability HUD for OpenCode Desktop. Three composer pills keep duration, generation speed, and cache metrics visible while preserving detailed token and agent metrics in their menus.
 
-`opencode-agent-metrics` is an **Agent Runtime Observability** plugin. It keeps latency, throughput, cache efficiency, token usage, and SubAgent activity visible above the composer, so you can understand how a session is running without leaving the conversation.
+## Status and compatibility
 
-The plugin adds three compact composer pills for:
+- Independent fork. No affiliation with or automatic release from the original project.
+- The fork's first stable version is being prepared as **2.0.0**. It has not been published or tagged.
+- Targets OpenCode Desktop **2.6.4** and Psychoscript GUI contract **1.15**. Other versions are not yet part of the tested compatibility matrix.
+- The MIT license and Lynn Guo's original copyright notice are retained. The GUI migration is based in part on the first implementation in [ZouHuaixin's upstream PR #4](https://github.com/LynnGuo666/opencode-agent-metrics/pull/4/commits/6b4e7d26ec79c7080c5b6fc7dacec76413a4b677); see [CHANGELOG.md](./CHANGELOG.md).
 
-- Session duration
-- Generation speed
-- Cache hit rate
+## Install from GitHub
 
-The pills sit in the status row above the composer, near the model and reasoning controls. Each pill opens its own concise detail menu.
-
-The interface follows OpenCode's interface language automatically. German (`de`), English (`en`), and Chinese (`zh`) are supported; other languages fall back to English.
-
-The desktop GUI uses OpenCode's Psychoscript `plugin.toml` format (contract 1.15), required by OpenCode Desktop 2.6.3 and newer. It keeps the three composer pills and their detail menus, including last-used model, turn/session duration, subagent and compaction metrics, generation speed, token breakdowns, and cache metrics.
-
-The GUI loads its last-used model from sanitized assistant-message history; it does not change model selection. Metric reducers and formatting remain sourced from `src/metrics.ts` and are compiled into the GUI module by `npm run build`. The existing global `plugins` entry continues to point to this repository directory. A running desktop instance must reload/restart the GUI plugin before it can load this new entry point; no reload is triggered by this development task.
-
-## Install
-
-Requires OpenCode Desktop V2.6.3 or newer.
+The supported distribution path is the public GitHub repository. Once the reviewed 2.0.0 commit is on the fork's `main` branch:
 
 ```sh
-opencode plugin add opencode-agent-metrics
+opencode plugin add 'github:ChobitsChii/opencode-agent-metrics#main'
 ```
 
-Or add it to your global `opencode.jsonc`:
+For reproducible installs, replace `main` with a reviewed full commit SHA. A branch reference can move as the fork is updated; a full SHA is pinned. OpenCode installs the plugin through its normal plugin command. Do not install the original `opencode-agent-metrics` package alongside this fork.
+
+To update a Git branch installation, use `opencode plugin update` and verify the installed revision before relying on new metrics. If an update fails, pin or reinstall a previously tested revision. To remove it, use the plugin management command supported by your OpenCode version or remove its entry from the global `plugins` configuration and the corresponding installed package.
+
+The repository is also usable as a local plugin directory. Clone/check out the desired commit and use OpenCode's normal Git/local-plugin installer to add it. The plugin also declares a Psychoscript GUI window, so do not assume the CLI plugin loader by itself mounts the Desktop pills.
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["opencode-agent-metrics"]
+  "plugins": [
+    "/absolute/path/to/opencode-agent-metrics"
+  ]
 }
 ```
 
-You can also install directly from GitHub:
+Merge the path into the existing `plugins` array; do not replace unrelated configuration. Do not add a separate npm package entry for the same plugin.
 
-```sh
-opencode plugin add github:LynnGuo666/opencode-agent-metrics
-```
+## What it shows
 
-## Features
+Three pills appear above the composer:
 
-- Cumulative session duration, split into main Agent, SubAgent, and current-turn time
-- Cumulative and current-turn generation speed
-- Cumulative cache hit rate with one decimal place
-- Compact `K` / `M` / `B` token formatting
-- SubAgent count and duration
-- Compaction count
-- Full server-side history loading, including messages removed by compaction
-- Loading percentage while history is being read
-- Native icons, running-state colors, and subtle animations
-- No Emoji UI
+- **Duration:** latest model used, current turn, total session, main agent, SubAgents and compactions.
+- **Speed:** cumulative and current-turn output plus reasoning tokens per streaming second; a `~` marks a guarded live estimate.
+- **Cache:** hit rate, reads, writes, fresh and total input, miss rate, read share, average input per call and model-call count.
 
-While a session is running, duration and speed show the current-turn value first, with the cumulative value in parentheses:
+Menus retain the existing token breakdowns: generated, output, reasoning, input and cache token counts. Counts use compact `K`/`M`/`B` formatting. The last-used model is read from assistant-message history or a live `session.step.started` model reference. It is informational and does not change model selection.
 
-```text
-12.4s (1m 03s)
-~86 tok/s (72 tok/s)
-```
+English, German and Chinese translations follow OpenCode's interface language. Other locales use English fallback. The host controls pill placement, theme and menu presentation. Existing CSS animation styling was not carried over to the native Psychoscript renderer.
 
-The duration and speed icons turn orange while any session in the family is running.
+## Metric definitions and limits
 
-## Metric definitions
+- **Duration:** sum of completed main-agent and SubAgent execution time, plus active execution time. Overlapping agents are added, so this is accumulated agent time and can exceed wall-clock time.
+- **Generation speed:** `(output + reasoning tokens) / streamed milliseconds`. The live estimate is hidden until it has at least 200 estimated tokens and 500 ms of sample time. If no stream-end timing is available, the step end can include post-generation work; historical timing uses message timestamps.
+- **Cache hit rate:** `cache.read / (input + cache.read + cache.write)`. It is undefined when the denominator is zero.
+- **Total tokens:** `input + output + reasoning + cache.read + cache.write`.
+- Completed compaction usage contributes to token/cost totals and call counts but not to streaming speed.
+- Historical duration is estimated from message timestamps. The plugin reloads sanitized server-side session history to recover messages omitted from the active context, including history around compaction.
+- SubAgent family discovery is bounded to prevent unbounded work. Network/server errors or a very large family can result in incomplete totals; check logs if the SubAgent count looks incomplete.
 
-- **Duration**: `main Agent completed time + SubAgent completed time + current turn time`
-- **Speed**: `(output + reasoning tokens) / streaming time`. Live estimates are suppressed for very short samples (under 200 estimated tokens or 500 ms) to avoid unstable values; the exact speed appears when the step ends.
-- **Cache hit rate**: `cache.read / (input + cache.read + cache.write)`
-- **Total tokens**: `input + output + reasoning + cache.read + cache.write`
+The plugin reads session metadata and sanitized message history through OpenCode's existing server services. It does not declare network, process, filesystem-write, or other privileged capabilities. It does not display prompts or message text.
 
-Historical duration before the plugin loaded is estimated from Assistant message timestamps. New executions are measured from live OpenCode events. The plugin merges both sources without double counting.
+## Configuration
 
-Completed compaction usage is included in token and cost totals, but is excluded from streaming-speed calculations because compaction messages do not expose streaming timing.
+There are no plugin-specific settings. Keep the existing global plugin entry and let OpenCode choose language and theme. The plugin adds no keybindings, settings page, commands or separate service.
 
 ## Development
 
+Requires Node.js 22.6 or newer and npm.
+
 ```sh
-npm install
+npm ci
 npm run typecheck
 npm test
-npm run build
+npm pack --dry-run --ignore-scripts --json
 ```
 
-`npm test` builds the self-contained `gui-experimental.cjs` bundle, tests the metric reducers, and evaluates the bundle with a mocked Desktop host.
+`npm run build` compiles the metric reducer from `src/metrics.ts` to `gui/metrics.js`, then type-checks the Psychoscript window module against the OpenCode 2.6.4 GUI types. Commit generated `gui/metrics.js`; a direct Git install must not depend on a lifecycle build. Tests execute the real GUI module in a host mock and cover the pill menus, historical and live metrics, model references, locales, SubAgents, compaction, error states and history behavior.
 
-For live GUI rebuilds:
+There is no active GitHub Actions workflow. Do not publish from a local build or tag: release procedures are intentionally disabled while the fork is being prepared. npm publication under `@chobitschii/opencode-agent-metrics` is a possible future option, not a current install path.
 
-```sh
-npm run watch
-```
+The pinned `@opencode/plugin@2.6.4` dependency tree currently reports transitive moderate and high advisories in `npm audit --omit=dev`. This is a release-readiness issue, not a GUI permission grant; reassess the host package dependency before any distribution.
 
-## License
+## Troubleshooting
 
-MIT
+1. Confirm OpenCode Desktop is on a tested version and the fork is the only installed Agent Metrics plugin.
+2. Check that the plugin is enabled in Desktop's plugin settings and inspect OpenCode's local logs for a manifest, export, module or server error.
+3. If pills are absent, open a session with assistant usage and allow history loading to finish. Empty sessions have no metrics to show.
+4. If the model reads `—`, check for `model` references in the sanitized assistant history and for `session.step.started` events. Model selection itself is not modified.
+5. If SubAgent or cache totals are incomplete, check server reachability and history-load logs. No database editing or cache deletion is required.
+6. After a local code change, use Desktop's plugin reload in a safe test session. Do not restart a shared OpenCode service while other sessions depend on it.
+
+Native Desktop visual acceptance on an isolated test profile is still required before describing this version as fully validated.
+
+## Credits and license
+
+Original project: [Lynn Guo — OpenCode Agent Metrics](https://github.com/LynnGuo666/opencode-agent-metrics). German and English GUI localization in upstream PR #1 was contributed by [Jennifer Graßl / ChobitsChii](https://github.com/ChobitsChii). The Psychoscript port acknowledges the work in upstream PR #4 by [ZouHuaixin](https://github.com/zouhhx).
+
+MIT License; see [LICENSE](./LICENSE). The fork retains the original copyright notice and identifies the fork's additional copyright.

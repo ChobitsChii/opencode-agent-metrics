@@ -1,6 +1,6 @@
 "use strict";
 
-// opencode-agent-metrics GUI part for OpenCode Desktop 2.6.3 (Psychoscript/plugin.toml).
+// Chii Agent Metrics GUI part for OpenCode Desktop 2.6.4 (Psychoscript/plugin.toml).
 // Port of the original Electron/Solid GUI (src/gui.tsx + src/metrics.ts):
 // three composer pills for session duration, generation speed and cache hit rate,
 // each opening a detail menu with the original rows, wording and formatting.
@@ -30,6 +30,7 @@ function contentText(message) {
     .join("");
 }
 
+/** @returns {"success" | "warning" | "danger" | undefined} */
 function cacheTone(rate) {
   if (rate === undefined) return undefined;
   if (rate >= 0.9) return "success";
@@ -137,9 +138,12 @@ module.exports = plugin.defineWindow((ctx) => {
   const historyProgress = new Map();
   const historyStartedAt = new Map();
   const historyRetryAt = new Map();
+  const historyGeneration = new Map();
   const fullHistoryLoaded = new Set();
   const fullHistoryLoading = new Set();
   const messages = new Map();
+  const liveMessages = new Map();
+  const latestModels = new Map();
   const silentRefresh = new Map();
   const families = new Map();
   const changed = ctx.CreateSignal();
@@ -195,8 +199,12 @@ module.exports = plugin.defineWindow((ctx) => {
   function sanitizeMessage(message) {
     if (!message || typeof message !== "object" || typeof message.id !== "string") return undefined;
     const out = { id: message.id, type: message.type };
-    if (typeof message.providerID === "string") out.providerID = message.providerID;
-    if (typeof message.modelID === "string") out.modelID = message.modelID;
+    if (message.model && typeof message.model === "object" && typeof message.model.id === "string") {
+      out.model = {
+        id: message.model.id,
+        providerID: typeof message.model.providerID === "string" ? message.model.providerID : undefined,
+      };
+    }
     if (typeof message.status === "string") out.status = message.status;
     if (message.time && typeof message.time === "object") {
       const time = {};
@@ -233,6 +241,17 @@ module.exports = plugin.defineWindow((ctx) => {
     return out;
   }
 
+  function rememberModel(key, model, at) {
+    if (!model || typeof model.id !== "string" || !model.id) return;
+    const previous = latestModels.get(key);
+    if (previous && previous.at > at) return;
+    latestModels.set(key, {
+      id: model.id,
+      providerID: typeof model.providerID === "string" ? model.providerID : undefined,
+      at,
+    });
+  }
+
   function sanitizeMessages(list) {
     const out = [];
     if (!Array.isArray(list)) return out;
@@ -243,16 +262,63 @@ module.exports = plugin.defineWindow((ctx) => {
     return out;
   }
 
-  function cacheMessages(key, list) {
-    if (!Array.isArray(list) || list.length === 0) {
-      messagesFor(key).loaded = true;
-      return;
-    }
+  function cacheMessages(key, list, replace = false) {
     const entry = messagesFor(key);
+    if (replace) entry.list = new Map();
     for (const message of list) {
       if (message && typeof message.id === "string") entry.list.set(message.id, message);
     }
+    const live = liveMessages.get(key);
+    if (live) {
+      for (const [id, message] of live) {
+        if (entry.list.has(id)) live.delete(id);
+        else entry.list.set(id, message);
+      }
+      if (live.size === 0) liveMessages.delete(key);
+    }
     entry.loaded = true;
+  }
+
+  function rememberMessageVersion(serverKey, sessionId, key) {
+    const session = Sessions.Get(sessionId, serverKey || undefined);
+    if (session) messagesFor(key).version = session.messagesVersion;
+  }
+
+  function restoredHistory(key, before) {
+    const entry = messages.get(key);
+    if (!entry || !entry.loaded) return undefined;
+    const list = [...entry.list.values()].filter((message) => {
+      if (message.type !== "assistant" && message.type !== "compaction") return false;
+      if (before === undefined) return true;
+      return (message.time?.created ?? 0) < before;
+    });
+    return fmt.metricsFromAssistantMessages(list);
+  }
+
+  function withRunningTurn(history, current) {
+    if (!current?.running) return history;
+    const base = history || fmt.emptyMetrics();
+    return {
+      ...current,
+      running: true,
+      totalMs: base.totalMs,
+      historyEstimated: base.historyEstimated,
+      startedAt: current.startedAt,
+      endedAt: undefined,
+      outcome: undefined,
+      totals: {
+        steps: base.totals.steps + current.turnTotals.steps,
+        input: base.totals.input + current.turnTotals.input,
+        output: base.totals.output + current.turnTotals.output,
+        reasoning: base.totals.reasoning + current.turnTotals.reasoning,
+        cacheRead: base.totals.cacheRead + current.turnTotals.cacheRead,
+        cacheWrite: base.totals.cacheWrite + current.turnTotals.cacheWrite,
+        streamMs: base.totals.streamMs + current.turnTotals.streamMs,
+        cost: base.totals.cost + current.turnTotals.cost,
+        compactions: base.totals.compactions + current.turnTotals.compactions,
+        untimedGenerated: base.totals.untimedGenerated + current.turnTotals.untimedGenerated,
+      },
+    };
   }
 
   function messageFor(key, messageId) {
@@ -273,6 +339,7 @@ module.exports = plugin.defineWindow((ctx) => {
       return;
     }
     state.inflight = true;
+    const generation = historyGeneration.get(key) ?? 0;
     task.spawn(async () => {
       try {
         const path = `/api/experimental/session/${Server.EncodeUri(sessionId)}/export?sanitize=true`;
@@ -287,12 +354,21 @@ module.exports = plugin.defineWindow((ctx) => {
           const data = json && json.data ? json.data : json;
           const raw = data && Array.isArray(data.messages) ? data.messages : [];
           const list = sanitizeMessages(raw);
+          if (generation !== (historyGeneration.get(key) ?? 0)) {
+            state.again = true;
+            return;
+          }
           cacheMessages(key, list);
+          rememberMessageVersion(serverKey, sessionId, key);
           const current = metrics.get(key);
-          if (!current || !current.running) {
-            const restored = fmt.metricsFromAssistantMessages(list);
-            const merged = fmt.mergeCompleteHistory(current, restored);
-            if (merged) metrics.set(key, merged);
+          if (current?.running) {
+            const restored = restoredHistory(key, current.startedAt);
+            const reconciled = withRunningTurn(restored, current);
+            if (reconciled) metrics.set(key, reconciled);
+          } else {
+            const restored = restoredHistory(key);
+            const reconciled = fmt.mergeCompleteHistory(current, restored);
+            if (reconciled) metrics.set(key, reconciled);
           }
         }
       } catch (error) {
@@ -318,6 +394,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const retryAt = historyRetryAt.get(key);
     if (retryAt !== undefined && nowMs() < retryAt) return;
     fullHistoryLoading.add(key);
+    const generation = historyGeneration.get(key) ?? 0;
     historyStartedAt.set(key, nowMs());
     historyProgress.set(key, 0);
     ensureTimer();
@@ -337,19 +414,21 @@ module.exports = plugin.defineWindow((ctx) => {
         const data = json && json.data ? json.data : json;
         const raw = data && Array.isArray(data.messages) ? data.messages : [];
         const list = sanitizeMessages(raw);
-        cacheMessages(key, list);
+        if (generation !== (historyGeneration.get(key) ?? 0)) {
+          historyProgress.set(key, 0);
+          return;
+        }
+        cacheMessages(key, list, true);
+        rememberMessageVersion(serverKey, sessionId, key);
         const current = metrics.get(key);
-        const historicalMessages =
-          current && current.running && current.startedAt !== undefined
-            ? list.filter((message) => {
-                const time = message && message.time;
-                if (!time || !("completed" in time) || time.completed === undefined) return true;
-                return time.completed < current.startedAt;
-              })
-            : list;
-        const restored = fmt.metricsFromAssistantMessages(historicalMessages);
-        const merged = fmt.mergeCompleteHistory(current, restored);
-        if (merged) metrics.set(key, merged);
+        const restored = restoredHistory(
+          key,
+          current?.running ? current.startedAt : undefined,
+        );
+        const reconciled = current?.running
+          ? withRunningTurn(restored, current)
+          : restored;
+        if (reconciled) metrics.set(key, reconciled);
         historyProgress.set(key, 100);
         fullHistoryLoaded.add(key);
         historyRetryAt.delete(key);
@@ -359,6 +438,10 @@ module.exports = plugin.defineWindow((ctx) => {
       } finally {
         fullHistoryLoading.delete(key);
         changed.Fire();
+        if (generation !== (historyGeneration.get(key) ?? 0) && !disposed) {
+          historyRetryAt.delete(key);
+          loadFullHistory(serverKey, sessionId);
+        }
         ensureTimer();
       }
     });
@@ -378,7 +461,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const rootKey = keyOf(session.serverId, session.id);
     const cached = families.get(rootKey);
     if (cached && (cached.loading || nowMs() - cached.at < 15000)) return;
-    const entry = cached || { ids: [session.id], loading: false, at: 0 };
+    const entry = cached || { ids: [session.id], loading: false, at: 0, incomplete: false };
     entry.loading = true;
     families.set(rootKey, entry);
     task.spawn(async () => {
@@ -386,35 +469,50 @@ module.exports = plugin.defineWindow((ctx) => {
         const ids = [session.id];
         const seen = new Set(ids);
         let frontier = [session.id];
+        let incomplete = false;
         while (frontier.length > 0 && ids.length < MAX_FAMILY_SESSIONS) {
           const next = [];
           for (const parentId of frontier) {
             if (ids.length >= MAX_FAMILY_SESSIONS) break;
-            const path = `/api/session?parentID=${Server.EncodeUri(parentId)}&limit=200`;
-            const res = await Server.RequestAsync(
-              "GET",
-              path,
-              undefined,
-              session.serverId ? { server: session.serverId } : undefined
-            );
-            if (!res || !res.ok) continue;
-            const json = res.json;
-            const list = json && Array.isArray(json.data) ? json.data : Array.isArray(json) ? json : [];
-            for (const item of list) {
-              const id = item && typeof item.id === "string" ? item.id : undefined;
-              if (!id || seen.has(id)) continue;
-              seen.add(id);
-              ids.push(id);
-              next.push(id);
-              if (ids.length >= MAX_FAMILY_SESSIONS) break;
-            }
+            let cursor;
+            do {
+              const query = `parentID=${Server.EncodeUri(parentId)}&limit=200${
+                cursor ? `&cursor=${Server.EncodeUri(cursor)}` : ""
+              }`;
+              const res = await Server.RequestAsync(
+                "GET",
+                `/api/session?${query}`,
+                undefined,
+                session.serverId ? { server: session.serverId } : undefined
+              );
+              if (!res || !res.ok) {
+                incomplete = true;
+                break;
+              }
+              const json = res.json;
+              const list = json && Array.isArray(json.data) ? json.data : Array.isArray(json) ? json : [];
+              for (const item of list) {
+                const id = item && typeof item.id === "string" ? item.id : undefined;
+                if (!id || seen.has(id)) continue;
+                seen.add(id);
+                ids.push(id);
+                next.push(id);
+                if (ids.length >= MAX_FAMILY_SESSIONS) break;
+              }
+              cursor = json && json.cursor && typeof json.cursor.next === "string"
+                ? json.cursor.next
+                : undefined;
+              if (cursor && ids.length >= MAX_FAMILY_SESSIONS) incomplete = true;
+            } while (cursor && ids.length < MAX_FAMILY_SESSIONS);
           }
+          if (next.length > 0 && ids.length >= MAX_FAMILY_SESSIONS) incomplete = true;
           frontier = next;
         }
         const previous = entry.ids;
         const changedIds =
           previous.length !== ids.length || previous.some((id, index) => id !== ids[index]);
         entry.ids = ids;
+        entry.incomplete = incomplete;
         entry.at = nowMs();
         entry.loading = false;
         if (changedIds) changed.Fire();
@@ -493,6 +591,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const target = eventTarget(event);
     if (!target) return;
     const started = typeof target.data.started === "number" ? target.data.started : nowMs();
+    rememberModel(target.key, target.data.model, started);
     ensureHistory(target.serverKey, target.sessionId, started);
     liveSteps.set(target.key, {
       assistantMessageID: target.data.assistantMessageID,
@@ -522,6 +621,15 @@ module.exports = plugin.defineWindow((ctx) => {
     updateMetric(target.key, (value) => fmt.markFirstToken(value, time));
   });
 
+  subscribe("session.step.streamed", (event) => {
+    const target = eventTarget(event);
+    if (!target) return;
+    const live = liveSteps.get(target.key);
+    if (live && live.assistantMessageID === target.data.assistantMessageID) {
+      live.streamEndedAt = nowMs();
+    }
+  });
+
   subscribe("session.step.ended", (event) => {
     const target = eventTarget(event);
     if (!target) return;
@@ -542,8 +650,40 @@ module.exports = plugin.defineWindow((ctx) => {
     const firstToken =
       (live ? live.firstTokenAt : undefined) ??
       (message && message.type === "assistant" ? message.time.firstToken : undefined);
+    const streamEndedAt =
+      message && message.type === "assistant" ? message.time.streamed : undefined;
+    const streamMs =
+      typeof streamEndedAt === "number"
+        ? Math.max(0, streamEndedAt - (firstToken ?? message.time.created))
+        : live && typeof live.streamEndedAt === "number" && firstToken !== undefined
+          ? Math.max(0, live.streamEndedAt - firstToken)
+          : undefined;
+    const messageID = target.data.assistantMessageID;
+    if (typeof messageID === "string" && target.data.tokens) {
+      const model = latestModels.get(target.key);
+      const recorded = sanitizeMessage({
+        id: messageID,
+        type: "assistant",
+        model: model ? { id: model.id, providerID: model.providerID } : undefined,
+        status: "completed",
+        time: {
+          created: live?.startedAt ?? message?.time?.created ?? time,
+          firstToken,
+          streamed: streamEndedAt ?? live?.streamEndedAt ?? time,
+          completed: time,
+        },
+        tokens: target.data.tokens,
+        cost: target.data.cost,
+      });
+      if (recorded) {
+        let completed = liveMessages.get(target.key);
+        if (!completed) liveMessages.set(target.key, (completed = new Map()));
+        completed.set(messageID, recorded);
+        cacheMessages(target.key, [recorded]);
+      }
+    }
     updateMetric(target.key, (value) =>
-      fmt.completeStep(value, time, target.data.tokens, firstToken, target.data.cost)
+      fmt.completeStep(value, time, target.data.tokens, firstToken, target.data.cost, streamMs)
     );
     liveSteps.delete(target.key);
   });
@@ -581,6 +721,8 @@ module.exports = plugin.defineWindow((ctx) => {
   subscribe("session.compaction.ended", (event) => {
     const target = eventTarget(event);
     if (!target) return;
+    historyGeneration.set(target.key, (historyGeneration.get(target.key) ?? 0) + 1);
+    if (fullHistoryLoading.has(target.key)) historyProgress.set(target.key, 0);
     fullHistoryLoaded.delete(target.key);
     changed.Fire();
   });
@@ -588,6 +730,8 @@ module.exports = plugin.defineWindow((ctx) => {
   subscribe("session.compaction.failed", (event) => {
     const target = eventTarget(event);
     if (!target) return;
+    historyGeneration.set(target.key, (historyGeneration.get(target.key) ?? 0) + 1);
+    if (fullHistoryLoading.has(target.key)) historyProgress.set(target.key, 0);
     fullHistoryLoaded.delete(target.key);
     changed.Fire();
   });
@@ -622,6 +766,11 @@ module.exports = plugin.defineWindow((ctx) => {
     let combined;
     let mainAgentDuration = 0;
     let subagentDuration = 0;
+    let currentDuration = 0;
+    const rootMetrics = metrics.get(keyOf(serverKey, session.id));
+    const family = families.get(keyOf(serverKey, session.id));
+    const rootTurnStartedAt = rootMetrics?.lastTurnStartedAt ?? rootMetrics?.startedAt;
+    const turnTotals = fmt.emptyMetrics().turnTotals;
     const entries = [];
 
     for (const id of sessionIDs) {
@@ -660,11 +809,22 @@ module.exports = plugin.defineWindow((ctx) => {
       combined = fmt.mergeMetrics(combined, perSession);
       if (id === session.id) mainAgentDuration += perSession.totalMs;
       else subagentDuration += perSession.totalMs;
+      if (perSession.running) currentDuration += fmt.turnDuration(perSession, currentNow) ?? 0;
+      const belongsToCurrentTurn = id === session.id || (
+        rootTurnStartedAt !== undefined &&
+        perSession.lastTurnStartedAt !== undefined &&
+        perSession.lastTurnStartedAt >= rootTurnStartedAt
+      );
+      if (belongsToCurrentTurn) {
+        for (const field of Object.keys(turnTotals)) {
+          turnTotals[field] += perSession.turnTotals[field];
+        }
+      }
     }
 
-    const currentDuration = combined && combined.running ? fmt.turnDuration(combined, currentNow) ?? 0 : 0;
+    if (combined) combined.turnTotals = turnTotals;
     const duration = mainAgentDuration + subagentDuration + currentDuration;
-    const subagentCount = entries.filter((entry) => entry.id !== session.id).length;
+    const subagentCount = Math.max(0, sessionIDs.length - 1);
     const loadingKeys = sessionIDs.map((id) => keyOf(serverKey, id)).filter((key) => fullHistoryLoading.has(key));
     const historyLoading = loadingKeys.length > 0;
     let progress = 100;
@@ -690,6 +850,7 @@ module.exports = plugin.defineWindow((ctx) => {
       mainAgentDuration,
       subagentDuration,
       subagentCount,
+      subagentCountIncomplete: family?.incomplete === true,
       historyLoading,
       historyProgress: progress,
       entries,
@@ -771,11 +932,14 @@ module.exports = plugin.defineWindow((ctx) => {
     const totalTokens = totalInput + generatedTotal;
     const averageInput = current.totals.steps > 0 ? totalInput / current.totals.steps : undefined;
     const messageCache = messagesFor(keyOf(session.serverId, session.id));
-    const latestModelMessage = [...messageCache.list.values()]
-      .filter((message) => message.type === "assistant" && message.modelID)
-      .sort((a, b) => (b.time?.created ?? 0) - (a.time?.created ?? 0))[0];
-    const modelName = latestModelMessage
-      ? `${latestModelMessage.providerID ? `${latestModelMessage.providerID}/` : ""}${latestModelMessage.modelID}`
+    let latestModel = latestModels.get(keyOf(session.serverId, session.id));
+    for (const message of messageCache.list.values()) {
+      if (message.type !== "assistant" || !message.model?.id) continue;
+      const at = message.time?.created ?? 0;
+      if (!latestModel || at >= latestModel.at) latestModel = { ...message.model, at };
+    }
+    const modelName = latestModel
+      ? `${latestModel.providerID ? `${latestModel.providerID}/` : ""}${latestModel.id}`
       : "—";
     const cacheMissRate = cacheRate === undefined ? undefined : 1 - cacheRate;
     const cacheReadWriteRate = current.totals.cacheRead + current.totals.cacheWrite > 0
@@ -788,7 +952,14 @@ module.exports = plugin.defineWindow((ctx) => {
       { id: "current-turn", label: t("currentTurn"), icon: ICON_CLOCK, detail: fmt.formatDuration(currentDuration) },
       { id: "main-agent-time", label: t("mainAgentTime"), icon: ICON_BRAIN, detail: fmt.formatDuration(aggregate.mainAgentDuration) },
       { id: "subagent-time", label: t("subagentTime"), icon: ICON_BRAIN, detail: fmt.formatDuration(aggregate.subagentDuration) },
-      { id: "subagent-count", label: t("subagentCount"), icon: ICON_BRAIN, detail: t("subagentCountValue", { count: aggregate.subagentCount }) },
+      {
+        id: "subagent-count",
+        label: t("subagentCount"),
+        icon: ICON_BRAIN,
+        detail: aggregate.subagentCountIncomplete
+          ? t("subagentCountAtLeast", { count: aggregate.subagentCount })
+          : t("subagentCountValue", { count: aggregate.subagentCount }),
+      },
       { id: "compactions", label: t("compactions"), icon: ICON_SERVER, detail: t("count", { count: current.totals.compactions }) },
     ];
 

@@ -7,6 +7,8 @@
   "subagentCount": "Subagents",
   "subagentCountValue.one": "{{count}} agent",
   "subagentCountValue.other": "{{count}} agents",
+  "subagentCountAtLeast.one": "at least {{count}} agent",
+  "subagentCountAtLeast.other": "at least {{count}} agents",
   "compactions": "Compactions",
   "count.one": "{{count}} time",
   "count.other": "{{count}} times",

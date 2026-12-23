@@ -7,6 +7,8 @@
   "subagentCount": "Subagenten",
   "subagentCountValue.one": "{{count}} Agent",
   "subagentCountValue.other": "{{count}} Agenten",
+  "subagentCountAtLeast.one": "mindestens {{count}} Agent",
+  "subagentCountAtLeast.other": "mindestens {{count}} Agenten",
   "compactions": "Komprimierungen",
   "count.one": "{{count}} Mal",
   "count.other": "{{count}} Mal",

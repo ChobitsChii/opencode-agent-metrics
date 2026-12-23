@@ -54,6 +54,7 @@ function beginExecution(metrics, startedAt) {
         ...metrics,
         running: true,
         startedAt,
+        lastTurnStartedAt: startedAt,
         endedAt: undefined,
         outcome: undefined,
         stepStartedAt: undefined,
@@ -77,7 +78,7 @@ function markFirstToken(metrics, firstTokenAt) {
     }
     return { ...metrics, firstTokenAt };
 }
-function completeStep(metrics, endedAt, tokens, firstTokenAt, cost = 0) {
+function completeStep(metrics, endedAt, tokens, firstTokenAt, cost = 0, streamMsOverride) {
     if (metrics.stepStartedAt === undefined)
         return metrics;
     const streamStart = firstTokenAt ?? metrics.firstTokenAt ?? metrics.stepStartedAt;
@@ -86,7 +87,9 @@ function completeStep(metrics, endedAt, tokens, firstTokenAt, cost = 0) {
         endedAt,
         tokens,
         cost,
-        streamMs: Math.max(0, endedAt - streamStart),
+        streamMs: typeof streamMsOverride === "number" && Number.isFinite(streamMsOverride)
+            ? Math.max(0, streamMsOverride)
+            : Math.max(0, endedAt - streamStart),
     };
     return {
         ...metrics,
@@ -154,6 +157,7 @@ function mergeMetrics(current, restored) {
         totalMs: current.totalMs + restored.totalMs,
         historyEstimated: current.historyEstimated || restored.historyEstimated,
         startedAt: Number.isFinite(startedAt) ? startedAt : undefined,
+        lastTurnStartedAt: current.lastTurnStartedAt ?? restored.lastTurnStartedAt,
         endedAt: running ? undefined : currentEnded >= restoredEnded ? current.endedAt : restored.endedAt,
         outcome: running ? undefined : currentEnded >= restoredEnded ? current.outcome : restored.outcome,
         lastStep: (current.lastStep?.endedAt ?? 0) >= (restored.lastStep?.endedAt ?? 0)
@@ -199,6 +203,7 @@ function mergeCompleteHistory(current, restored) {
         totalMs: Math.max(current.totalMs, restored.totalMs),
         historyEstimated: true,
         startedAt: current.startedAt ?? restored.startedAt,
+        lastTurnStartedAt: current.lastTurnStartedAt ?? restored.lastTurnStartedAt,
         endedAt: current.running ? undefined : currentEnded >= restoredEnded ? current.endedAt : restored.endedAt,
         outcome: current.running ? undefined : currentEnded >= restoredEnded ? current.outcome : restored.outcome,
         lastStep: (current.lastStep?.endedAt ?? 0) >= (restored.lastStep?.endedAt ?? 0)
@@ -327,6 +332,7 @@ function metricsFromAssistantMessages(messages) {
     let totalMs = 0;
     let latest;
     let startedAt;
+    let lastTurnStartedAt;
     let endedAt;
     let hasUsage = false;
     for (const message of messages) {
@@ -364,6 +370,7 @@ function metricsFromAssistantMessages(messages) {
             continue;
         }
         const streamStart = message.time.firstToken ?? message.time.created;
+        lastTurnStartedAt = message.time.created;
         const streamEnd = message.time.streamed ?? message.time.completed;
         const step = {
             startedAt: message.time.created,
@@ -393,6 +400,7 @@ function metricsFromAssistantMessages(messages) {
         totalMs,
         historyEstimated: true,
         startedAt,
+        lastTurnStartedAt,
         endedAt,
         lastStep: latest,
         totals,

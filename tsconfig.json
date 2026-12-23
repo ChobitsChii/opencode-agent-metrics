@@ -3,13 +3,11 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "jsx": "preserve",
-    "jsxImportSource": "solid-js",
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
-    "types": ["node", "vite/client"]
+    "types": ["node"]
   },
-  "include": ["index.ts", "src", "tests", "vite.config.ts"]
+  "include": ["index.ts", "src/index.ts", "src/metrics.ts", "tests/metrics.test.ts"]
 }

@@ -1,6 +1,6 @@
 #:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
-id = "agent-metrics"
-name = "Agent Metrics"
-version = "1.1.0"
+id = "chii-agent-metrics"
+name = "Chii Agent Metrics"
+version = "2.0.0"
 contract = "1.15"
 description = "Session duration, generation speed, and cache hit rate pills above the composer"

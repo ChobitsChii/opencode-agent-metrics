@@ -7,6 +7,8 @@
   "subagentCount": "SubAgent 数量",
   "subagentCountValue.one": "{{count}} 个",
   "subagentCountValue.other": "{{count}} 个",
+  "subagentCountAtLeast.one": "至少 {{count}} 个",
+  "subagentCountAtLeast.other": "至少 {{count}} 个",
   "compactions": "压缩次数",
   "count.one": "{{count}} 次",
   "count.other": "{{count}} 次",
