@@ -2,9 +2,10 @@
 
 This project follows Semantic Versioning. Changelog entries describe this fork; they do not imply an upstream release.
 
-## [Unreleased]
+## [2.0.0] — Prepared, not released
 
 - **2.0.0 is prepared locally only.** No tag, npm package, GitHub release or public push has been created.
+- Native Desktop acceptance was confirmed by the maintainer on OpenCode 2.6.4, including all three pills, detail menus and German translations.
 - Migrate the desktop GUI from the unsupported legacy Electron `.cjs` bundle to Psychoscript `plugin.toml` contract 1.15.
 - Preserve the duration, speed and cache pills, all original detail rows, three locale catalogs, history loading, SubAgent aggregation and compaction accounting.
 - Add last-used model display from the actual OpenCode `Model.Ref` shape.
@@ -13,6 +14,7 @@ This project follows Semantic Versioning. Changelog entries describe this fork; 
 - Restore GUI behavioral coverage with a host mock and remove inactive Actions workflows pending an independently approved release process.
 - Retain the original MIT license and Lynn Guo's copyright notice; document contributions from the upstream localization PR and the initial Psychoscript migration PR.
 - Dependency audit (`npm audit --omit=dev`) still reports 15 moderate and one high transitive advisory in the pinned `@opencode/plugin@2.6.4` installation/package-management dependency tree. No broad automated dependency update was applied; reassess before release.
+- Improve detail-menu contrast with semantic Psychoscript theme tokens and shorten German labels without changing metrics calculations.
 
 ## Original project baseline
 

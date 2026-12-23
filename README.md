@@ -9,7 +9,7 @@ A compact session-observability HUD for OpenCode Desktop. Three composer pills k
 ## Status and compatibility
 
 - Independent fork. No affiliation with or automatic release from the original project.
-- The fork's first stable version is being prepared as **2.0.0**. It has not been published or tagged.
+- Version **2.0.0** is locally prepared and has passed native Desktop acceptance on OpenCode 2.6.4. It has not been tagged or published.
 - Targets OpenCode Desktop **2.6.4** and Psychoscript GUI contract **1.15**. Other versions are not yet part of the tested compatibility matrix.
 - The MIT license and Lynn Guo's original copyright notice are retained. The GUI migration is based in part on the first implementation in [ZouHuaixin's upstream PR #4](https://github.com/LynnGuo666/opencode-agent-metrics/pull/4/commits/6b4e7d26ec79c7080c5b6fc7dacec76413a4b677); see [CHANGELOG.md](./CHANGELOG.md).
 
@@ -79,7 +79,7 @@ npm pack --dry-run --ignore-scripts --json
 
 `npm run build` compiles the metric reducer from `src/metrics.ts` to `gui/metrics.js`, then type-checks the Psychoscript window module against the OpenCode 2.6.4 GUI types. Commit generated `gui/metrics.js`; a direct Git install must not depend on a lifecycle build. Tests execute the real GUI module in a host mock and cover the pill menus, historical and live metrics, model references, locales, SubAgents, compaction, error states and history behavior.
 
-There is no active GitHub Actions workflow. Do not publish from a local build or tag: release procedures are intentionally disabled while the fork is being prepared. npm publication under `@chobitschii/opencode-agent-metrics` is a possible future option, not a current install path.
+There is no active GitHub Actions workflow. The release commit, tag and GitHub release are still awaiting explicit approval. npm publication under `@chobitschii/opencode-agent-metrics` is not part of this release.
 
 The pinned `@opencode/plugin@2.6.4` dependency tree currently reports transitive moderate and high advisories in `npm audit --omit=dev`. This is a release-readiness issue, not a GUI permission grant; reassess the host package dependency before any distribution.
 
@@ -92,7 +92,7 @@ The pinned `@opencode/plugin@2.6.4` dependency tree currently reports transitive
 5. If SubAgent or cache totals are incomplete, check server reachability and history-load logs. No database editing or cache deletion is required.
 6. After a local code change, use Desktop's plugin reload in a safe test session. Do not restart a shared OpenCode service while other sessions depend on it.
 
-Native Desktop visual acceptance on an isolated test profile is still required before describing this version as fully validated.
+Native Desktop acceptance was confirmed on OpenCode 2.6.4: the plugin was recognized and enabled, all three pills and their detail menus rendered, and German translations worked. An anonymized screenshot set is being prepared separately; screenshots must not expose prompts, personal session titles, paths or account information.
 
 ## Credits and license
 

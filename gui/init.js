@@ -45,7 +45,7 @@ const ROW_TEXT = Object.freeze({
   weight: "medium",
   lineHeight: 18,
   tracking: -0.04,
-  color: "text-base",
+  color: "text-chrome",
   noWrap: true,
   truncate: true,
   grow: 1,
@@ -56,7 +56,7 @@ const ROW_DETAIL = Object.freeze({
   weight: "medium",
   lineHeight: 14,
   tracking: 0.05,
-  color: "text-muted",
+  color: "text-strong",
   noWrap: true,
   tabular: true,
 });
@@ -65,7 +65,7 @@ const HEADING = Object.freeze({
   weight: "medium",
   lineHeight: 15,
   tracking: 0.05,
-  color: "text-faint",
+  color: "text-weak",
   wrap: true,
   maxLines: 3,
 });
@@ -94,7 +94,7 @@ function menuRow(row) {
           shrink: true,
           center: true,
           fill: "surface-2",
-          border: "border-base",
+          border: "border-weak",
           borderWidth: 0.5,
         },
         [ui.text(row.detail, ROW_DETAIL)]
@@ -111,7 +111,6 @@ function menuRow(row) {
       gap: 8,
       align: "center",
       radius: 4,
-      opacity: 0.5,
     },
     children
   );

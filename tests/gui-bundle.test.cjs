@@ -251,6 +251,25 @@ test("historical pills show all original rows, metrics, and the actual Model.Ref
   harness.dispose()
 })
 
+test("detail menu uses full-strength theme tokens and concise German labels", async () => {
+  const harness = await loadedHarness({ locale: "de", history: { s1: [message("m1", 1_000)] } })
+  const row = harness.renderRows("duration")[1]
+  assert.equal(row.props.opacity, undefined)
+  const texts = []
+  const walk = (item) => {
+    if (!item || typeof item !== "object") return
+    if (item.kind === "text") texts.push(item)
+    for (const child of item.children || []) walk(child)
+  }
+  walk(row)
+  assert.equal(texts[0].props.color, "text-chrome")
+  assert.equal(texts[1].props.color, "text-strong")
+  const labels = harness.renderRows("speed").map((item) => harness.rowTexts(item)[0])
+  assert.ok(labels.every((label) => label.length <= 26))
+  // Semantic tokens resolve against whichever light/dark scheme the host is using.
+  harness.dispose()
+})
+
 test("locale changes render all translations and unsupported languages fall back to English", async () => {
   const harness = await loadedHarness({ locale: "zh", history: { s1: [message("m1", 1_000)] } })
   assert.equal(harness.rowTexts(harness.renderRows("duration")[1])[0], "累计耗时")
