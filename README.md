@@ -16,11 +16,15 @@ The plugin adds three compact composer pills for:
 
 The pills sit in the status row above the composer, near the model and reasoning controls. Each pill opens its own concise detail menu.
 
-The interface follows OpenCode's reactive interface-language setting automatically. German (`de`), English (`en`), and the existing Chinese (`zh`) translation are supported; other languages fall back to English.
+The interface follows OpenCode's interface language automatically. German (`de`), English (`en`), and Chinese (`zh`) are supported; other languages fall back to English.
+
+The desktop GUI uses OpenCode's Psychoscript `plugin.toml` format (contract 1.15), required by OpenCode Desktop 2.6.3 and newer. It keeps the three composer pills and their detail menus, including last-used model, turn/session duration, subagent and compaction metrics, generation speed, token breakdowns, and cache metrics.
+
+The GUI loads its last-used model from sanitized assistant-message history; it does not change model selection. Metric reducers and formatting remain sourced from `src/metrics.ts` and are compiled into the GUI module by `npm run build`. The existing global `plugins` entry continues to point to this repository directory. A running desktop instance must reload/restart the GUI plugin before it can load this new entry point; no reload is triggered by this development task.
 
 ## Install
 
-Requires OpenCode Desktop V2.4.2 or newer.
+Requires OpenCode Desktop V2.6.3 or newer.
 
 ```sh
 opencode plugin add opencode-agent-metrics
