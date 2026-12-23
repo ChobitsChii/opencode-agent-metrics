@@ -2,9 +2,9 @@
 
 This project follows Semantic Versioning. Changelog entries describe this fork; they do not imply an upstream release.
 
-## [2.0.0] — Prepared, not released
+## [2.0.0] — GitHub release
 
-- **2.0.0 is prepared locally only.** No tag, npm package, GitHub release or public push has been created.
+- Published on the ChobitsChii GitHub fork as tag `v2.0.0`; no npm package is published.
 - Native Desktop acceptance was confirmed by the maintainer on OpenCode 2.6.4, including all three pills, detail menus and German translations.
 - Migrate the desktop GUI from the unsupported legacy Electron `.cjs` bundle to Psychoscript `plugin.toml` contract 1.15.
 - Preserve the duration, speed and cache pills, all original detail rows, three locale catalogs, history loading, SubAgent aggregation and compaction accounting.

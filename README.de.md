@@ -9,16 +9,16 @@ Ein kompaktes Session-Observability-HUD für OpenCode Desktop. Drei Composer-Pil
 ## Status und Kompatibilität
 
 - Eigenständiger Fork, nicht Teil des Originalprojekts und ohne automatische Releases des Originals.
-- Version **2.0.0** ist lokal vorbereitet und wurde nativ in OpenCode 2.6.4 abgenommen. Sie ist noch nicht getaggt oder veröffentlicht.
+- Version **2.0.0** ist als [`v2.0.0`](https://github.com/ChobitsChii/opencode-agent-metrics/releases/tag/v2.0.0) auf GitHub veröffentlicht und wurde nativ in OpenCode 2.6.4 abgenommen. Es gibt keine npm-Veröffentlichung.
 - Ziel ist OpenCode Desktop **2.6.4** mit Psychoscript-GUI-Contract **1.15**. Andere Versionen gehören noch nicht zur geprüften Kompatibilitätsmatrix.
 - MIT-Lizenz und ursprünglicher Copyright-Hinweis für Lynn Guo bleiben erhalten. Die GUI-Migration basiert teilweise auf der ersten Implementierung aus [ZouHuaixins Upstream-PR #4](https://github.com/LynnGuo666/opencode-agent-metrics/pull/4/commits/6b4e7d26ec79c7080c5b6fc7dacec76413a4b677); Details stehen im [CHANGELOG.md](./CHANGELOG.md).
 
 ## Installation von GitHub
 
-Der vorgesehene Installationsweg ist das öffentliche GitHub-Repository. Sobald der geprüfte 2.0.0-Commit auf `main` des Forks liegt:
+Der vorgesehene Installationsweg ist das öffentliche GitHub-Repository. Installiere die veröffentlichte Version:
 
 ```sh
-opencode plugin add 'github:ChobitsChii/opencode-agent-metrics#main'
+opencode plugin add 'github:ChobitsChii/opencode-agent-metrics#v2.0.0'
 ```
 
 Für reproduzierbare Installationen `main` durch eine geprüfte vollständige Commit-SHA ersetzen. Ein Branch kann sich bei Fork-Updates bewegen; eine volle SHA ist fixiert. OpenCode installiert das Plugin über den regulären Plugin-Befehl. Das Originalpaket `opencode-agent-metrics` nicht parallel zu diesem Fork installieren.
@@ -89,7 +89,7 @@ npm pack --dry-run --ignore-scripts --json
 
 `npm run build` kompiliert den Metrik-Reducer aus `src/metrics.ts` nach `gui/metrics.js` und prüft das Psychoscript-Fenstermodul gegen die OpenCode-2.6.4-GUI-Typen. `gui/metrics.js` wird eingecheckt; eine direkte Git-Installation darf keinen Lifecycle-Build voraussetzen. Die Tests führen das echte GUI-Modul in einem Host-Mock aus und decken Pill-Menüs, historische und Live-Metriken, Modellreferenzen, Sprachen, SubAgents, Compaction, Fehlerzustände und Historienverhalten ab.
 
-Es sind keine GitHub-Actions-Workflows aktiv. Release-Commit, Tag und GitHub-Release warten noch auf ausdrückliche Freigabe. Eine npm-Veröffentlichung unter `@chobitschii/opencode-agent-metrics` gehört nicht zu diesem Release.
+Es sind keine GitHub-Actions-Workflows aktiv. Version 2.0.0 ist ausschließlich auf GitHub veröffentlicht; eine npm-Veröffentlichung unter `@chobitschii/opencode-agent-metrics` gehört nicht zu diesem Release.
 
 Der Installationsbaum von `@opencode/plugin@2.6.4` meldet derzeit bei `npm audit --omit=dev` 15 moderate und eine hohe Schwachstellenmeldung. Der Paket-Dry-Run enthält 16 Projektdateien, aber keine eingebündelten Abhängigkeiten, kein `node_modules` und kein Lockfile; `@opencode/plugin` bleibt eine Runtime-Abhängigkeit, deren Baum OpenCode bei der GitHub-Installation auflöst. Die betroffenen `glob`-/`minimatch`- und `tar`-Pfade liegen laut Quellprüfung in den npm-/Installationswerkzeugen des Host-Pakets und werden von der Metrik-/GUI-Ausführung dieses Plugins nicht aufgerufen. Das reduziert das Runtime-Risiko des Plugins, beseitigt aber nicht die Host-/Installations-Advisories; vor einer Verteilung erneut bewerten.
 

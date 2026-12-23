@@ -23,7 +23,7 @@ Chii Agent Metrics 2.0.0 migrates the Desktop interface from the legacy Electron
 
 ## Install
 
-After publication is approved, install from the fork:
+Install the published release from the fork:
 
 ```sh
 opencode plugin add 'github:ChobitsChii/opencode-agent-metrics#v2.0.0'

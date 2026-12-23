@@ -9,16 +9,16 @@ A compact session-observability HUD for OpenCode Desktop. Three composer pills k
 ## Status and compatibility
 
 - Independent fork. No affiliation with or automatic release from the original project.
-- Version **2.0.0** is locally prepared and has passed native Desktop acceptance on OpenCode 2.6.4. It has not been tagged or published.
+- Version **2.0.0** is released on GitHub as [`v2.0.0`](https://github.com/ChobitsChii/opencode-agent-metrics/releases/tag/v2.0.0). Native Desktop acceptance passed on OpenCode 2.6.4. No npm package is published.
 - Targets OpenCode Desktop **2.6.4** and Psychoscript GUI contract **1.15**. Other versions are not yet part of the tested compatibility matrix.
 - The MIT license and Lynn Guo's original copyright notice are retained. The GUI migration is based in part on the first implementation in [ZouHuaixin's upstream PR #4](https://github.com/LynnGuo666/opencode-agent-metrics/pull/4/commits/6b4e7d26ec79c7080c5b6fc7dacec76413a4b677); see [CHANGELOG.md](./CHANGELOG.md).
 
 ## Install from GitHub
 
-The supported distribution path is the public GitHub repository. Once the reviewed 2.0.0 commit is on the fork's `main` branch:
+The supported distribution path is the public GitHub repository. Install the released version:
 
 ```sh
-opencode plugin add 'github:ChobitsChii/opencode-agent-metrics#main'
+opencode plugin add 'github:ChobitsChii/opencode-agent-metrics#v2.0.0'
 ```
 
 For reproducible installs, replace `main` with a reviewed full commit SHA. A branch reference can move as the fork is updated; a full SHA is pinned. OpenCode installs the plugin through its normal plugin command. Do not install the original `opencode-agent-metrics` package alongside this fork.
@@ -89,7 +89,7 @@ npm pack --dry-run --ignore-scripts --json
 
 `npm run build` compiles the metric reducer from `src/metrics.ts` to `gui/metrics.js`, then type-checks the Psychoscript window module against the OpenCode 2.6.4 GUI types. Commit generated `gui/metrics.js`; a direct Git install must not depend on a lifecycle build. Tests execute the real GUI module in a host mock and cover the pill menus, historical and live metrics, model references, locales, SubAgents, compaction, error states and history behavior.
 
-There is no active GitHub Actions workflow. The release commit, tag and GitHub release are still awaiting explicit approval. npm publication under `@chobitschii/opencode-agent-metrics` is not part of this release.
+There is no active GitHub Actions workflow. Version 2.0.0 is published on GitHub only; npm publication under `@chobitschii/opencode-agent-metrics` is not part of this release.
 
 The pinned `@opencode/plugin@2.6.4` install tree currently reports 15 moderate and one high transitive advisory in `npm audit --omit=dev`. The package dry run contains 16 project files and no bundled dependencies, `node_modules`, or lockfile; it does declare `@opencode/plugin` as a runtime dependency, so OpenCode resolves its dependency tree when installing the GitHub plugin. Source tracing found the affected `glob`/`minimatch` and `tar` paths under the host package's npm/install tooling, not called by this plugin's metrics or GUI execution paths. This narrows plugin-runtime exposure but does not clear the host/install-time advisories; reassess before distribution.
 
