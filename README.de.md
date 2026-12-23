@@ -50,6 +50,16 @@ Die Detailmenüs erhalten die Token-Aufschlüsselungen: generierte, Ausgabe-, Re
 
 Englisch, Deutsch und Chinesisch folgen der OpenCode-Oberflächensprache. Andere Sprachen fallen auf Englisch zurück. Platzierung, Theme und Menüdarstellung steuert der Host. Die früheren CSS-Animationen wurden nicht in den nativen Psychoscript-Renderer übernommen.
 
+### Screenshots
+
+Die anonymisierten Aufnahmen aus OpenCode Desktop zeigen das dunkle Theme. Das Plugin nutzt semantische Theme-Farben und passt sich auch an das helle Host-Theme an. Modellkennung und umgebender Gesprächsinhalt wurden aus den Bildern entfernt.
+
+![Laufzeit-, Tempo- und Cache-Pills auf Deutsch (dunkles Theme)](docs/screenshots/de-dark-pills.webp)
+
+| Laufzeit | Tempo | Cache |
+| --- | --- | --- |
+| ![Deutsches Laufzeitmenü, dunkles Theme](docs/screenshots/de-dark-duration.webp) | ![Deutsches Tempomenü, dunkles Theme](docs/screenshots/de-dark-speed.webp) | ![Deutsches Cache-Menü, dunkles Theme](docs/screenshots/de-dark-cache.webp) |
+
 ## Metrikdefinitionen und Grenzen
 
 - **Laufzeit:** Summe der abgeschlossenen Haupt-Agent- und SubAgent-Ausführungen plus aktiver Ausführungszeit. Gleichzeitige Agenten werden addiert; die kumulierte Agentenlaufzeit kann daher länger als die reale Wandzeit sein.
@@ -81,7 +91,7 @@ npm pack --dry-run --ignore-scripts --json
 
 Es sind keine GitHub-Actions-Workflows aktiv. Release-Commit, Tag und GitHub-Release warten noch auf ausdrückliche Freigabe. Eine npm-Veröffentlichung unter `@chobitschii/opencode-agent-metrics` gehört nicht zu diesem Release.
 
-Der festgelegte Abhängigkeitsbaum von `@opencode/plugin@2.6.4` meldet derzeit transitive moderate und hohe Advisories bei `npm audit --omit=dev`. Das ist ein Release-Sicherheitsbefund, keine GUI-Berechtigungsfreigabe. Vor einer Verteilung die Host-Paketabhängigkeiten erneut bewerten.
+Der Installationsbaum von `@opencode/plugin@2.6.4` meldet derzeit bei `npm audit --omit=dev` 15 moderate und eine hohe Schwachstellenmeldung. Der Paket-Dry-Run enthält 16 Projektdateien, aber keine eingebündelten Abhängigkeiten, kein `node_modules` und kein Lockfile; `@opencode/plugin` bleibt eine Runtime-Abhängigkeit, deren Baum OpenCode bei der GitHub-Installation auflöst. Die betroffenen `glob`-/`minimatch`- und `tar`-Pfade liegen laut Quellprüfung in den npm-/Installationswerkzeugen des Host-Pakets und werden von der Metrik-/GUI-Ausführung dieses Plugins nicht aufgerufen. Das reduziert das Runtime-Risiko des Plugins, beseitigt aber nicht die Host-/Installations-Advisories; vor einer Verteilung erneut bewerten.
 
 ## Fehlerbehebung
 
@@ -92,7 +102,7 @@ Der festgelegte Abhängigkeitsbaum von `@opencode/plugin@2.6.4` meldet derzeit t
 5. Bei unvollständigen SubAgent- oder Cache-Summen Serververbindung und Historien-Logs prüfen. Datenbankänderungen und Cache-Löschungen sind nicht erforderlich.
 6. Nach einer lokalen Codeänderung das Plugin nur in einer sicheren Testsitzung über Desktop neu laden. Keinen gemeinsam genutzten OpenCode-Dienst neu starten, während andere Sessions davon abhängen.
 
-Die native Desktop-Abnahme wurde für OpenCode 2.6.4 bestätigt: Das Plugin wurde erkannt und aktiviert, alle drei Pills samt Detailmenüs wurden angezeigt und die deutschen Übersetzungen funktionierten. Ein anonymisierter Screenshot-Satz wird separat vorbereitet; Prompts, persönliche Session-Titel, Pfade und Kontoinformationen dürfen darin nicht sichtbar sein.
+Die native Desktop-Abnahme wurde für OpenCode 2.6.4 bestätigt: Das Plugin wurde erkannt und aktiviert, alle drei Pills samt Detailmenüs wurden angezeigt und die deutschen Übersetzungen funktionierten. Die oben eingebundenen Screenshots sind zugeschnitten und Metadaten-bereinigt; Modellkennung und Gesprächshintergrund wurden entfernt.
 
 ## Danksagung und Lizenz
 

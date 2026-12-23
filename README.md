@@ -50,6 +50,16 @@ Menus retain the existing token breakdowns: generated, output, reasoning, input 
 
 English, German and Chinese translations follow OpenCode's interface language. Other locales use English fallback. The host controls pill placement, theme and menu presentation. Existing CSS animation styling was not carried over to the native Psychoscript renderer.
 
+### Screenshots
+
+These anonymized OpenCode Desktop captures show the dark theme. The plugin uses semantic theme tokens, so its menus also adapt to the host's light theme. The example model identifier and surrounding conversation were removed from the screenshots.
+
+![Duration, speed and cache pills in English (dark theme)](docs/screenshots/en-dark-pills.webp)
+
+| Duration | Speed | Cache |
+| --- | --- | --- |
+| ![English duration menu, dark theme](docs/screenshots/en-dark-duration.webp) | ![English speed menu, dark theme](docs/screenshots/en-dark-speed.webp) | ![English cache menu, dark theme](docs/screenshots/en-dark-cache.webp) |
+
 ## Metric definitions and limits
 
 - **Duration:** sum of completed main-agent and SubAgent execution time, plus active execution time. Overlapping agents are added, so this is accumulated agent time and can exceed wall-clock time.
@@ -81,7 +91,7 @@ npm pack --dry-run --ignore-scripts --json
 
 There is no active GitHub Actions workflow. The release commit, tag and GitHub release are still awaiting explicit approval. npm publication under `@chobitschii/opencode-agent-metrics` is not part of this release.
 
-The pinned `@opencode/plugin@2.6.4` dependency tree currently reports transitive moderate and high advisories in `npm audit --omit=dev`. This is a release-readiness issue, not a GUI permission grant; reassess the host package dependency before any distribution.
+The pinned `@opencode/plugin@2.6.4` install tree currently reports 15 moderate and one high transitive advisory in `npm audit --omit=dev`. The package dry run contains 16 project files and no bundled dependencies, `node_modules`, or lockfile; it does declare `@opencode/plugin` as a runtime dependency, so OpenCode resolves its dependency tree when installing the GitHub plugin. Source tracing found the affected `glob`/`minimatch` and `tar` paths under the host package's npm/install tooling, not called by this plugin's metrics or GUI execution paths. This narrows plugin-runtime exposure but does not clear the host/install-time advisories; reassess before distribution.
 
 ## Troubleshooting
 
@@ -92,7 +102,7 @@ The pinned `@opencode/plugin@2.6.4` dependency tree currently reports transitive
 5. If SubAgent or cache totals are incomplete, check server reachability and history-load logs. No database editing or cache deletion is required.
 6. After a local code change, use Desktop's plugin reload in a safe test session. Do not restart a shared OpenCode service while other sessions depend on it.
 
-Native Desktop acceptance was confirmed on OpenCode 2.6.4: the plugin was recognized and enabled, all three pills and their detail menus rendered, and German translations worked. An anonymized screenshot set is being prepared separately; screenshots must not expose prompts, personal session titles, paths or account information.
+Native Desktop acceptance was confirmed on OpenCode 2.6.4: the plugin was recognized and enabled, all three pills and their detail menus rendered, and German translations worked. The screenshots above are cropped and metadata-stripped; the model identifier and surrounding conversation were removed.
 
 ## Credits and license
 

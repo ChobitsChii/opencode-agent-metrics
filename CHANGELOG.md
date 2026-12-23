@@ -13,8 +13,9 @@ This project follows Semantic Versioning. Changelog entries describe this fork; 
 - Reconcile full history with live completion records, invalidate stale history exports after compaction and page through child-session results.
 - Restore GUI behavioral coverage with a host mock and remove inactive Actions workflows pending an independently approved release process.
 - Retain the original MIT license and Lynn Guo's copyright notice; document contributions from the upstream localization PR and the initial Psychoscript migration PR.
-- Dependency audit (`npm audit --omit=dev`) still reports 15 moderate and one high transitive advisory in the pinned `@opencode/plugin@2.6.4` installation/package-management dependency tree. No broad automated dependency update was applied; reassess before release.
+- Dependency audit (`npm audit --omit=dev`) reports 15 moderate and one high transitive advisory in the pinned `@opencode/plugin@2.6.4` install tree. The dry-run archive contains no bundled dependencies; source tracing places the affected APIs in host npm/install tooling, not this plugin's metrics/GUI execution path. Install-time exposure remains and no broad automated dependency update was applied.
 - Improve detail-menu contrast with semantic Psychoscript theme tokens and shorten German labels without changing metrics calculations.
+- Add anonymized WebP screenshots of English and German pills and menus in dark theme; strip screenshot metadata and remove the model identifier and surrounding conversation.
 
 ## Original project baseline
 
